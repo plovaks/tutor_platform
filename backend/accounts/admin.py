@@ -1,7 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
-
-from .models import User
+from .models import Invite, TeacherStudent, User
 
 
 @admin.register(User)
@@ -23,3 +22,14 @@ class UserAdmin(DjangoUserAdmin):
             "fields": ("email", "name", "role", "password1", "password2"),
         }),
     )
+    
+@admin.register(Invite)
+class InviteAdmin(admin.ModelAdmin):
+    list_display = ("code", "teacher", "used_by", "created_at")
+    list_filter = ("used_by",)
+    readonly_fields = ("created_at",)
+
+
+@admin.register(TeacherStudent)
+class TeacherStudentAdmin(admin.ModelAdmin):
+    list_display = ("teacher", "student", "created_at")

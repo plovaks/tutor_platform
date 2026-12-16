@@ -1,9 +1,10 @@
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
+from django.conf import settings
+from django.utils.crypto import get_random_string
 
 
 class UserManager(BaseUserManager):
-    """Менеджер пользователей: логинимся по email, а не по username."""
 
     use_in_migrations = True
 
@@ -29,7 +30,6 @@ class UserManager(BaseUserManager):
 
 
 class User(AbstractUser):
-    """Учитель или ученик (таблица users из схемы)."""
 
     class Role(models.TextChoices):
         TEACHER = "teacher", "Учитель"
@@ -59,3 +59,57 @@ class User(AbstractUser):
     @property
     def is_student(self):
         return self.role == self.Role.STUDENT
+
+
+def generate_invite_code():
+    """Случайный код из 8 символов"""
+    return get_random_string(8, allowed_chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
+
+
+class Invite(models.Model):
+    teacher = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="invites",
+    )
+    code = models.CharField(max_length=16, unique=True, default=generate_invite_code)
+    used_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="used_invites",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def is_used(self):
+        return self.used_by_id is not None
+
+    def __str__(self):
+        return f"{self.code} (учитель: {self.teacher})"
+
+
+class TeacherStudent(models.Model):
+
+    teacher = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="student_links",
+    )
+    student = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="teacher_links",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["teacher", "student"], name="unique_teacher_student"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.teacher} → {self.student}"
