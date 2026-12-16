@@ -1,0 +1,16 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+backend/.env
+backend/db.sqlite3
+backend/media/
+
+node_modules/
+frontend/dist/
+frontend/.angular/
+
+.idea/
+.vscode/
+.DS_Store
